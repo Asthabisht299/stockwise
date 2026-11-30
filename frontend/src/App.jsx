@@ -41,10 +41,26 @@ function App() {
   const [showAdd, setShowAdd] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const [newProduct, setNewProduct] = useState({ name: '', category: '', stock: '', price: '' })
+  const [categoryFilter, setCategoryFilter] = useState('All categories')
+  const [statusFilter, setStatusFilter] = useState('All status')
 
-  const filteredProducts = useMemo(() => products.filter((product) =>
-    [product.name, product.category, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase()))
-  ), [products, query])
+  const filteredProducts = useMemo(() => products.filter((product) => {
+    const matchesQuery = [product.name, product.category, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase()))
+    const matchesCategory = categoryFilter === 'All categories' || product.category === categoryFilter
+    const currentStatus = product.stock === 0 ? 'Out of stock' : product.stock <= 15 ? 'Low stock' : 'In stock'
+    const matchesStatus = statusFilter === 'All status' || currentStatus === statusFilter
+    return matchesQuery && matchesCategory && matchesStatus
+  }), [products, query, categoryFilter, statusFilter])
+
+  const categories = useMemo(() => ['All categories', ...new Set(products.map((product) => product.category))], [products])
+
+  const updateStock = (productId, change) => {
+    setProducts((current) => current.map((product) => {
+      if (product.id !== productId) return product
+      const stock = Math.max(0, product.stock + change)
+      return { ...product, stock, status: stock === 0 ? 'Out of stock' : stock <= 15 ? 'Low stock' : 'In stock' }
+    }))
+  }
 
   const addProduct = (event) => {
     event.preventDefault()
@@ -91,7 +107,7 @@ function App() {
               {group.items.map(({ name, icon: Icon }) => (
                 <button key={name} className={`nav-link ${activePage === name ? 'active' : ''}`} onClick={() => { setActivePage(name); setMobileNav(false) }}>
                   <Icon size={18} strokeWidth={1.9} /><span>{name}</span>
-                  {name === 'Inventory' && <span className="nav-count">5</span>}
+                  {name === 'Inventory' && <span className="nav-count">{products.length}</span>}
                 </button>
               ))}
             </div>
@@ -136,7 +152,7 @@ function App() {
             </div>
           </section>
 
-          {!isDashboard && <div className="notice-banner"><Sparkles size={18} /><div><strong>{activePage} workspace</strong><span>This section is being built. Your dashboard and product list are ready to explore.</span></div></div>}
+          {!isDashboard && activePage !== 'Inventory' && <div className="notice-banner"><Sparkles size={18} /><div><strong>{activePage} workspace</strong><span>This section is being built. Your dashboard and product list are ready to explore.</span></div></div>}
 
           <section className="stats-grid">
             <article className="stat-card">
@@ -161,6 +177,51 @@ function App() {
             </article>
           </section>
 
+          {activePage === 'Inventory' ? (
+            <section className="panel inventory-management">
+              <div className="inventory-toolbar">
+                <div>
+                  <h2>All products <span className="inventory-total">{products.length} products</span></h2>
+                  <p>Track quantities, review stock levels and make quick adjustments.</p>
+                </div>
+                <div className="inventory-filters">
+                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category">
+                    {categories.map((category) => <option key={category}>{category}</option>)}
+                  </select>
+                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by stock status">
+                    <option>All status</option><option>In stock</option><option>Low stock</option><option>Out of stock</option>
+                  </select>
+                </div>
+              </div>
+              <div className="inventory-summary">
+                <div><span className="summary-dot summary-green" /> <strong>{products.filter((product) => product.stock > 15).length}</strong> In stock</div>
+                <div><span className="summary-dot summary-amber" /> <strong>{products.filter((product) => product.stock > 0 && product.stock <= 15).length}</strong> Low stock</div>
+                <div><span className="summary-dot summary-red" /> <strong>{products.filter((product) => product.stock === 0).length}</strong> Out of stock</div>
+              </div>
+              <div className="table-scroll inventory-table-wrap">
+                <table className="inventory-table">
+                  <thead><tr><th>PRODUCT</th><th>SKU</th><th>CATEGORY</th><th>UNIT PRICE</th><th>QUANTITY</th><th>STATUS</th><th>ADJUST STOCK</th></tr></thead>
+                  <tbody>
+                    {filteredProducts.map((product) => {
+                      const status = product.stock === 0 ? 'Out of stock' : product.stock <= 15 ? 'Low stock' : 'In stock'
+                      return <tr key={product.id}>
+                        <td><div className="product-name-cell"><span className={`product-thumb ${product.color}`}><Package size={17} /></span><span><strong>{product.name}</strong><small>{product.id}</small></span></div></td>
+                        <td className="sku-cell">{product.sku}</td>
+                        <td>{product.category}</td>
+                        <td>₹{product.price.toLocaleString('en-IN')}</td>
+                        <td><strong className="stock-number">{product.stock}</strong></td>
+                        <td><span className={`status-pill ${status === 'In stock' ? 'status-good' : status === 'Low stock' ? 'status-low' : 'status-out'}`}><i />{status}</span></td>
+                        <td><div className="stock-adjust"><button type="button" onClick={() => updateStock(product.id, -1)} aria-label={`Remove one ${product.name}`}>−</button><button type="button" onClick={() => updateStock(product.id, 1)} aria-label={`Add one ${product.name}`}>+</button></div></td>
+                      </tr>
+                    })}
+                    {filteredProducts.length === 0 && <tr><td colSpan="7" className="empty-state">No products match these filters. Try changing your search or filters.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              <div className="inventory-footnote"><AlertTriangle size={14} /> Stock adjustments update this demo session only. Database saving will be added with the backend.</div>
+            </section>
+          ) : (
+            <>
           <section className="overview-grid">
             <article className="panel chart-panel">
               <div className="panel-heading">
@@ -214,6 +275,9 @@ function App() {
               <button className="text-link activity-link" onClick={() => setActivePage('Reports')}>See all activity <ArrowUpRight size={15} /></button>
             </article>
           </section>
+
+            </>
+          )}
 
           <footer className="page-footer"><span>© 2026 StockWise. Manage smarter, every day.</span><span><i className="footer-status" /> All systems operational <span className="footer-separator">·</span> <CalendarDays size={13} /> Demo workspace</span></footer>
           <p className="demo-note">Demo preview · The figures and activity shown here are sample data, not live store records.</p>

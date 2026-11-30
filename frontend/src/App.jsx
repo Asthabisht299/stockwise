@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Boxes,
   CalendarDays, ChevronDown, ChevronRight, CircleHelp, ClipboardList,
@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import './App.css'
 import SuppliersPage from './components/SuppliersPage'
+import api from './lib/api'
 
 const salesData = [
   { day: 'Mon', sales: 4200, purchases: 2800 },
@@ -41,9 +42,33 @@ function App() {
   const [products, setProducts] = useState(initialProducts)
   const [showAdd, setShowAdd] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
-  const [newProduct, setNewProduct] = useState({ name: '', category: '', stock: '', price: '' })
+  const [newProduct, setNewProduct] = useState({ name: '', sku: '', category: '', stock: '', price: '', supplier_id: '' })
+  const [apiConnected, setApiConnected] = useState(false)
+  const [suppliers, setSuppliers] = useState([])
+  const [productMessage, setProductMessage] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All categories')
   const [statusFilter, setStatusFilter] = useState('All status')
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([api.get('/products'), api.get('/suppliers')])
+      .then(([productResponse, supplierResponse]) => {
+        if (cancelled) return
+        const loadedProducts = (productResponse.data.products || []).map((product) => ({
+          ...product,
+          id: String(product.id),
+          price: Number(product.price),
+          stock: Number(product.stock),
+          status: Number(product.stock) === 0 ? 'Out of stock' : Number(product.stock) <= Number(product.low_stock_threshold ?? 10) ? 'Low stock' : 'In stock',
+          color: 'mint',
+        }))
+        setProducts(loadedProducts)
+        setSuppliers(supplierResponse.data.suppliers || [])
+        setApiConnected(true)
+      })
+      .catch(() => { if (!cancelled) setApiConnected(false) })
+    return () => { cancelled = true }
+  }, [])
 
   const filteredProducts = useMemo(() => products.filter((product) => {
     const matchesQuery = [product.name, product.category, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase()))
@@ -55,7 +80,22 @@ function App() {
 
   const categories = useMemo(() => ['All categories', ...new Set(products.map((product) => product.category))], [products])
 
-  const updateStock = (productId, change) => {
+  const updateStock = async (productId, change) => {
+    if (apiConnected) {
+      try {
+        const { data } = await api.patch('/products/' + productId + '/stock', { change })
+        const updated = data.product
+        setProducts((current) => current.map((product) => product.id === String(productId) ? {
+          ...product,
+          stock: Number(updated.stock),
+          status: Number(updated.stock) === 0 ? 'Out of stock' : Number(updated.stock) <= Number(updated.low_stock_threshold) ? 'Low stock' : 'In stock',
+        } : product))
+      } catch (error) {
+        setProductMessage(error.response?.data?.message || 'Could not update stock. Please try again.')
+        window.setTimeout(() => setProductMessage(''), 3000)
+      }
+      return
+    }
     setProducts((current) => current.map((product) => {
       if (product.id !== productId) return product
       const stock = Math.max(0, product.stock + change)
@@ -63,23 +103,47 @@ function App() {
     }))
   }
 
-  const addProduct = (event) => {
+  const addProduct = async (event) => {
     event.preventDefault()
-    if (!newProduct.name.trim()) return
+    if (!newProduct.name.trim() || !newProduct.sku.trim()) return
     const stock = Number(newProduct.stock) || 0
-    setProducts((current) => [{
-      id: `PRD-${Date.now().toString().slice(-4)}`,
+    const payload = {
       name: newProduct.name.trim(),
+      sku: newProduct.sku.trim(),
       category: newProduct.category.trim() || 'Uncategorised',
-      sku: 'NEW-ITEM',
       stock,
       price: Number(newProduct.price) || 0,
-      status: stock === 0 ? 'Out of stock' : stock <= 15 ? 'Low stock' : 'In stock',
-      color: 'blue',
-    }, ...current])
-    setNewProduct({ name: '', category: '', stock: '', price: '' })
-    setShowAdd(false)
-    setActivePage('Inventory')
+      supplier_id: newProduct.supplier_id ? Number(newProduct.supplier_id) : null,
+    }
+    try {
+      if (apiConnected) {
+        const { data } = await api.post('/products', payload)
+        const product = data.product
+        setProducts((current) => [{
+          ...product,
+          id: String(product.id),
+          price: Number(product.price),
+          stock: Number(product.stock),
+          status: stock === 0 ? 'Out of stock' : stock <= Number(product.low_stock_threshold) ? 'Low stock' : 'In stock',
+          color: 'blue',
+        }, ...current])
+        setProductMessage('Product saved to MySQL')
+      } else {
+        setProducts((current) => [{
+          ...payload,
+          id: `PRD-${Date.now().toString().slice(-4)}`,
+          status: stock === 0 ? 'Out of stock' : stock <= 15 ? 'Low stock' : 'In stock',
+          color: 'blue',
+        }, ...current])
+        setProductMessage('Product added to local demo')
+      }
+      setNewProduct({ name: '', sku: '', category: '', stock: '', price: '', supplier_id: '' })
+      setShowAdd(false)
+      setActivePage('Inventory')
+    } catch (error) {
+      setProductMessage(error.response?.data?.message || 'Could not add product. Check the backend and try again.')
+    }
+    window.setTimeout(() => setProductMessage(''), 3000)
   }
 
   const pageTitle = activePage === 'Dashboard' ? 'Dashboard overview' : activePage
@@ -285,7 +349,8 @@ function App() {
         </div>
       </main>
 
-      {showAdd && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAdd(false) }}><form className="add-modal" onSubmit={addProduct}><div className="modal-heading"><div><span className="eyebrow">INVENTORY</span><h2>Add a product</h2><p>Enter the basic details to add it to your demo list.</p></div><button type="button" className="icon-button" onClick={() => setShowAdd(false)} aria-label="Close"><X size={19} /></button></div><label>Product name<input required autoFocus value={newProduct.name} onChange={(event) => setNewProduct({ ...newProduct, name: event.target.value })} placeholder="e.g. Almond Milk 1L" /></label><label>Category<input value={newProduct.category} onChange={(event) => setNewProduct({ ...newProduct, category: event.target.value })} placeholder="e.g. Beverages" /></label><div className="form-two"><label>Quantity in stock<input type="number" min="0" value={newProduct.stock} onChange={(event) => setNewProduct({ ...newProduct, stock: event.target.value })} placeholder="0" /></label><label>Unit price (₹)<input type="number" min="0" value={newProduct.price} onChange={(event) => setNewProduct({ ...newProduct, price: event.target.value })} placeholder="0" /></label></div><div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={16} /> Add product</button></div></form></div>}
+      {productMessage && <div className="supplier-toast"><span>{productMessage}</span></div>}
+      {showAdd && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAdd(false) }}><form className="add-modal" onSubmit={addProduct}><div className="modal-heading"><div><span className="eyebrow">INVENTORY</span><h2>Add a product</h2><p>Enter the basic details to add it to your demo list.</p></div><button type="button" className="icon-button" onClick={() => setShowAdd(false)} aria-label="Close"><X size={19} /></button></div><label>Product name<input required autoFocus value={newProduct.name} onChange={(event) => setNewProduct({ ...newProduct, name: event.target.value })} placeholder="e.g. Almond Milk 1L" /></label><label>SKU<input required value={newProduct.sku} onChange={(event) => setNewProduct({ ...newProduct, sku: event.target.value })} placeholder="e.g. DAI-001" /></label><label>Category<input value={newProduct.category} onChange={(event) => setNewProduct({ ...newProduct, category: event.target.value })} placeholder="e.g. Beverages" /></label><div className="form-two"><label>Quantity in stock<input type="number" min="0" value={newProduct.stock} onChange={(event) => setNewProduct({ ...newProduct, stock: event.target.value })} placeholder="0" /></label><label>Unit price (₹)<input type="number" min="0" value={newProduct.price} onChange={(event) => setNewProduct({ ...newProduct, price: event.target.value })} placeholder="0" /></label></div><label>Supplier<select value={newProduct.supplier_id} onChange={(event) => setNewProduct({ ...newProduct, supplier_id: event.target.value })}><option value="">No supplier assigned</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label><div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={16} /> Add product</button></div></form></div>}
     </div>
   )
 }

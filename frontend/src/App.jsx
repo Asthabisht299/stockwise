@@ -1,121 +1,227 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useMemo, useState } from 'react'
+import {
+  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Boxes,
+  CalendarDays, ChevronDown, ChevronRight, CircleHelp, ClipboardList,
+  Download, LayoutDashboard, Menu, Package, Plus, Search, Settings,
+  ShoppingCart, Sparkles, Truck, X
+} from 'lucide-react'
+import {
+  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
+} from 'recharts'
 import './App.css'
 
+const salesData = [
+  { day: 'Mon', sales: 4200, purchases: 2800 },
+  { day: 'Tue', sales: 5100, purchases: 3400 },
+  { day: 'Wed', sales: 3900, purchases: 2500 },
+  { day: 'Thu', sales: 6200, purchases: 4100 },
+  { day: 'Fri', sales: 5700, purchases: 3600 },
+  { day: 'Sat', sales: 7600, purchases: 4700 },
+  { day: 'Sun', sales: 6800, purchases: 3900 },
+]
+
+const initialProducts = [
+  { id: 'PRD-1024', name: 'Organic Whole Milk', category: 'Dairy', sku: 'DAI-001', stock: 12, price: 64, status: 'Low stock', color: 'mint' },
+  { id: 'PRD-1023', name: 'Basmati Rice 5kg', category: 'Grains', sku: 'GRA-014', stock: 84, price: 540, status: 'In stock', color: 'blue' },
+  { id: 'PRD-1022', name: 'Cold Pressed Oil', category: 'Essentials', sku: 'ESS-032', stock: 8, price: 220, status: 'Low stock', color: 'amber' },
+  { id: 'PRD-1021', name: 'Fresh Orange Juice', category: 'Beverages', sku: 'BEV-008', stock: 0, price: 95, status: 'Out of stock', color: 'peach' },
+  { id: 'PRD-1020', name: 'Whole Wheat Bread', category: 'Bakery', sku: 'BAK-003', stock: 36, price: 45, status: 'In stock', color: 'lavender' },
+]
+
+const navGroups = [
+  { label: 'WORKSPACE', items: [{ name: 'Dashboard', icon: LayoutDashboard }, { name: 'Inventory', icon: Package }, { name: 'Orders & Sales', icon: ShoppingCart }, { name: 'Suppliers', icon: Truck }] },
+  { label: 'MANAGE', items: [{ name: 'Reports', icon: ClipboardList }, { name: 'Settings', icon: Settings }] },
+]
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [activePage, setActivePage] = useState('Dashboard')
+  const [query, setQuery] = useState('')
+  const [period, setPeriod] = useState('This week')
+  const [products, setProducts] = useState(initialProducts)
+  const [showAdd, setShowAdd] = useState(false)
+  const [mobileNav, setMobileNav] = useState(false)
+  const [newProduct, setNewProduct] = useState({ name: '', category: '', stock: '', price: '' })
+
+  const filteredProducts = useMemo(() => products.filter((product) =>
+    [product.name, product.category, product.sku].some((value) => value.toLowerCase().includes(query.toLowerCase()))
+  ), [products, query])
+
+  const addProduct = (event) => {
+    event.preventDefault()
+    if (!newProduct.name.trim()) return
+    const stock = Number(newProduct.stock) || 0
+    setProducts((current) => [{
+      id: `PRD-${Date.now().toString().slice(-4)}`,
+      name: newProduct.name.trim(),
+      category: newProduct.category.trim() || 'Uncategorised',
+      sku: 'NEW-ITEM',
+      stock,
+      price: Number(newProduct.price) || 0,
+      status: stock === 0 ? 'Out of stock' : stock <= 15 ? 'Low stock' : 'In stock',
+      color: 'blue',
+    }, ...current])
+    setNewProduct({ name: '', category: '', stock: '', price: '' })
+    setShowAdd(false)
+    setActivePage('Inventory')
+  }
+
+  const pageTitle = activePage === 'Dashboard' ? 'Dashboard overview' : activePage
+  const isDashboard = activePage === 'Dashboard'
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell">
+      {mobileNav && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
+      <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark"><Boxes size={22} strokeWidth={2.4} /></div>
+          <div><span className="brand-name">stockwise</span><span className="brand-caption">INVENTORY, SIMPLIFIED</span></div>
+          <button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="workspace-switcher">
+          <div className="workspace-avatar">G</div>
+          <div className="workspace-copy"><strong>Green Basket Store</strong><span>Free workspace</span></div>
+          <ChevronDown size={15} className="muted-icon" />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <nav className="side-nav">
+          {navGroups.map((group) => (
+            <div className="nav-group" key={group.label}>
+              <p className="nav-label">{group.label}</p>
+              {group.items.map(({ name, icon: Icon }) => (
+                <button key={name} className={`nav-link ${activePage === name ? 'active' : ''}`} onClick={() => { setActivePage(name); setMobileNav(false) }}>
+                  <Icon size={18} strokeWidth={1.9} /><span>{name}</span>
+                  {name === 'Inventory' && <span className="nav-count">5</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="help-card">
+            <div className="help-icon"><CircleHelp size={17} /></div>
+            <strong>Need a hand?</strong>
+            <p>Explore our quick guides to get the most out of StockWise.</p>
+            <button onClick={() => setActivePage('Help center')}>Visit help center <ArrowUpRight size={14} /></button>
+          </div>
+          <div className="profile-row">
+            <div className="profile-avatar">A</div>
+            <div className="profile-copy"><strong>Store Admin</strong><span>Administrator</span></div>
+            <Settings size={17} className="muted-icon" />
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb"><button className="mobile-menu icon-button" onClick={() => setMobileNav(true)} aria-label="Open navigation"><Menu size={20} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{activePage}</strong></div>
+          <div className="topbar-actions">
+            <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products..." aria-label="Search products" /><kbd>⌘ K</kbd></div>
+            <button className="notification-button" aria-label="Notifications"><Bell size={18} /><i /></button>
+            <div className="top-avatar">A</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <section className="welcome-row">
+            <div>
+              <div className="eyebrow"><span className="live-dot" /> YOUR STORE AT A GLANCE</div>
+              <h1>{isDashboard ? 'Good morning, Admin' : pageTitle}<span className="wave">✦</span></h1>
+              <p className="page-subtitle">{isDashboard ? 'Here’s what’s happening with your inventory today.' : `Manage your store’s ${activePage.toLowerCase()} in one place.`}</p>
+            </div>
+            <div className="welcome-actions">
+              <button className="button button-secondary" onClick={() => window.print()}><Download size={16} /> Export</button>
+              <button className="button button-primary" onClick={() => setShowAdd(true)}><Plus size={17} /> Add product</button>
+            </div>
+          </section>
+
+          {!isDashboard && <div className="notice-banner"><Sparkles size={18} /><div><strong>{activePage} workspace</strong><span>This section is being built. Your dashboard and product list are ready to explore.</span></div></div>}
+
+          <section className="stats-grid">
+            <article className="stat-card">
+              <div className="stat-top"><span>Total products</span><span className="stat-icon icon-purple"><Package size={18} /></span></div>
+              <div className="stat-value">{products.length + 243}<span className="stat-unit">items</span></div>
+              <div className="stat-foot positive"><ArrowUpRight size={15} /> <strong>8.2%</strong><span>vs last month</span></div>
+            </article>
+            <article className="stat-card">
+              <div className="stat-top"><span>Stock value</span><span className="stat-icon icon-green"><Boxes size={18} /></span></div>
+              <div className="stat-value">₹4,82,560</div>
+              <div className="stat-foot positive"><ArrowUpRight size={15} /> <strong>4.6%</strong><span>vs last month</span></div>
+            </article>
+            <article className="stat-card">
+              <div className="stat-top"><span>Low stock items</span><span className="stat-icon icon-orange"><AlertTriangle size={18} /></span></div>
+              <div className="stat-value">12<span className="stat-unit">items</span></div>
+              <div className="stat-foot negative"><ArrowDownRight size={15} /> <strong>2 items</strong><span>need attention</span></div>
+            </article>
+            <article className="stat-card">
+              <div className="stat-top"><span>Orders this month</span><span className="stat-icon icon-blue"><ShoppingCart size={18} /></span></div>
+              <div className="stat-value">1,284</div>
+              <div className="stat-foot positive"><ArrowUpRight size={15} /> <strong>12.8%</strong><span>vs last month</span></div>
+            </article>
+          </section>
+
+          <section className="overview-grid">
+            <article className="panel chart-panel">
+              <div className="panel-heading">
+                <div><h2>Sales & purchases</h2><p>Keep an eye on your store’s movement</p></div>
+                <select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Chart period"><option>This week</option><option>This month</option><option>This year</option></select>
+              </div>
+              <div className="chart-legend"><span><i className="legend-dot sales-dot" /> Sales</span><span><i className="legend-dot purchase-dot" /> Purchases</span><span className="chart-total">₹42,800 <small>total sales</small></span></div>
+              <div className="chart-wrap">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={salesData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                    <defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3b9b82" stopOpacity={0.2} /><stop offset="95%" stopColor="#3b9b82" stopOpacity={0} /></linearGradient><linearGradient id="purchaseFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#9da7bd" stopOpacity={0.15} /><stop offset="95%" stopColor="#9da7bd" stopOpacity={0} /></linearGradient></defs>
+                    <CartesianGrid stroke="#edf0f2" strokeDasharray="4 5" vertical={false} />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#9aa3ad', fontSize: 11 }} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9aa3ad', fontSize: 11 }} tickFormatter={(value) => `₹${value / 1000}k`} />
+                    <Tooltip formatter={(value) => [`₹${Number(value).toLocaleString('en-IN')}`]} contentStyle={{ border: '1px solid #e9eeeb', borderRadius: 12, boxShadow: '0 8px 24px #1d35210d', fontSize: 12 }} />
+                    <Area type="monotone" dataKey="purchases" stroke="#aab3c3" strokeWidth={2} fill="url(#purchaseFill)" />
+                    <Area type="monotone" dataKey="sales" stroke="#39977e" strokeWidth={2.5} fill="url(#salesFill)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </article>
+
+            <article className="panel stock-panel">
+              <div className="panel-heading"><div><h2>Stock health</h2><p>Current inventory status</p></div><button className="more-button" aria-label="More stock health options">···</button></div>
+              <div className="stock-donut-wrap"><div className="stock-donut"><div className="donut-center"><strong>256</strong><span>Total items</span></div></div></div>
+              <div className="stock-legend">
+                <div><span><i className="legend-dot healthy-dot" /> In stock</span><strong>218 <small>85%</small></strong></div>
+                <div><span><i className="legend-dot warning-dot" /> Low stock</span><strong>26 <small>10%</small></strong></div>
+                <div><span><i className="legend-dot danger-dot" /> Out of stock</span><strong>12 <small>5%</small></strong></div>
+              </div>
+              <button className="text-link" onClick={() => setActivePage('Inventory')}>View inventory <ArrowUpRight size={15} /></button>
+            </article>
+          </section>
+
+          <section className="bottom-grid">
+            <article className="panel products-panel">
+              <div className="panel-heading products-heading"><div><h2>{isDashboard ? 'Products to watch' : 'Product inventory'}</h2><p>{isDashboard ? 'A quick look at your recently updated products' : 'Search and review your product list'}</p></div><button className="text-link" onClick={() => setActivePage('Inventory')}>View all <ArrowUpRight size={15} /></button></div>
+              <div className="table-scroll"><table><thead><tr><th>PRODUCT</th><th>SKU</th><th>STOCK</th><th>PRICE</th><th>STATUS</th></tr></thead><tbody>
+                {filteredProducts.map((product) => <tr key={product.id}><td><div className="product-name-cell"><span className={`product-thumb ${product.color}`}><Package size={17} /></span><span><strong>{product.name}</strong><small>{product.category}</small></span></div></td><td className="sku-cell">{product.sku}</td><td><strong className="stock-number">{product.stock}</strong></td><td>₹{product.price.toLocaleString('en-IN')}</td><td><span className={`status-pill ${product.status === 'In stock' ? 'status-good' : product.status === 'Low stock' ? 'status-low' : 'status-out'}`}><i />{product.status}</span></td></tr>)}
+                {filteredProducts.length === 0 && <tr><td colSpan="5" className="empty-state">No products match “{query}”. Try another search.</td></tr>}
+              </tbody></table></div>
+            </article>
+            <article className="panel activity-panel">
+              <div className="panel-heading"><div><h2>Recent activity</h2><p>Latest store updates</p></div><button className="more-button" aria-label="More activity options">···</button></div>
+              <div className="activity-list">
+                <div className="activity-item"><span className="activity-icon activity-green"><ArrowDownRight size={16} /></span><div><strong>Stock received</strong><p>Fresh produce · 24 units added</p><small>10 minutes ago</small></div></div>
+                <div className="activity-item"><span className="activity-icon activity-blue"><ShoppingCart size={16} /></span><div><strong>New order placed</strong><p>Order #ORD-2841 · ₹2,450</p><small>45 minutes ago</small></div></div>
+                <div className="activity-item"><span className="activity-icon activity-orange"><AlertTriangle size={16} /></span><div><strong>Low stock alert</strong><p>Organic Whole Milk · 12 left</p><small>2 hours ago</small></div></div>
+                <div className="activity-item"><span className="activity-icon activity-purple"><Truck size={16} /></span><div><strong>Supplier updated</strong><p>Daily Needs Distributors</p><small>Yesterday</small></div></div>
+              </div>
+              <button className="text-link activity-link" onClick={() => setActivePage('Reports')}>See all activity <ArrowUpRight size={15} /></button>
+            </article>
+          </section>
+
+          <footer className="page-footer"><span>© 2026 StockWise. Manage smarter, every day.</span><span><i className="footer-status" /> All systems operational <span className="footer-separator">·</span> <CalendarDays size={13} /> Demo workspace</span></footer>
+          <p className="demo-note">Demo preview · The figures and activity shown here are sample data, not live store records.</p>
+        </div>
+      </main>
+
+      {showAdd && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAdd(false) }}><form className="add-modal" onSubmit={addProduct}><div className="modal-heading"><div><span className="eyebrow">INVENTORY</span><h2>Add a product</h2><p>Enter the basic details to add it to your demo list.</p></div><button type="button" className="icon-button" onClick={() => setShowAdd(false)} aria-label="Close"><X size={19} /></button></div><label>Product name<input required autoFocus value={newProduct.name} onChange={(event) => setNewProduct({ ...newProduct, name: event.target.value })} placeholder="e.g. Almond Milk 1L" /></label><label>Category<input value={newProduct.category} onChange={(event) => setNewProduct({ ...newProduct, category: event.target.value })} placeholder="e.g. Beverages" /></label><div className="form-two"><label>Quantity in stock<input type="number" min="0" value={newProduct.stock} onChange={(event) => setNewProduct({ ...newProduct, stock: event.target.value })} placeholder="0" /></label><label>Unit price (₹)<input type="number" min="0" value={newProduct.price} onChange={(event) => setNewProduct({ ...newProduct, price: event.target.value })} placeholder="0" /></label></div><div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={16} /> Add product</button></div></form></div>}
+    </div>
   )
 }
 

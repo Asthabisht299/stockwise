@@ -79,6 +79,26 @@ router.put('/:id', async (req, res, next) => {
   }
 })
 
+
+// Adjust stock without replacing the rest of the product record.
+router.patch('/:id/stock', async (req, res, next) => {
+  try {
+    const change = Number(req.body.change)
+    if (!Number.isInteger(change) || change === 0) {
+      return res.status(400).json({ message: 'Stock change must be a non-zero whole number.' })
+    }
+    const [result] = await pool.execute(
+      'UPDATE products SET stock = GREATEST(0, stock + ?) WHERE id = ?',
+      [change, req.params.id],
+    )
+    if (!result.affectedRows) return res.status(404).json({ message: 'Product not found.' })
+    const [rows] = await pool.query('SELECT id, name, sku, category, price, stock, low_stock_threshold, supplier_id FROM products WHERE id = ?', [req.params.id])
+    res.json({ message: 'Stock updated successfully.', product: rows[0] })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.delete('/:id', async (req, res, next) => {
   try {
     const [result] = await pool.execute('DELETE FROM products WHERE id = ?', [req.params.id])

@@ -9,6 +9,7 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts'
 import './App.css'
+import SuppliersPage from './components/SuppliersPage'
 
 const salesData = [
   { day: 'Mon', sales: 4200, purchases: 2800 },
@@ -146,15 +147,15 @@ function App() {
               <h1>{isDashboard ? 'Good morning, Admin' : pageTitle}<span className="wave">✦</span></h1>
               <p className="page-subtitle">{isDashboard ? 'Here’s what’s happening with your inventory today.' : `Manage your store’s ${activePage.toLowerCase()} in one place.`}</p>
             </div>
-            <div className="welcome-actions">
+            {activePage !== 'Suppliers' && <div className="welcome-actions">
               <button className="button button-secondary" onClick={() => window.print()}><Download size={16} /> Export</button>
               <button className="button button-primary" onClick={() => setShowAdd(true)}><Plus size={17} /> Add product</button>
-            </div>
+            </div>}
           </section>
 
           {!isDashboard && activePage !== 'Inventory' && <div className="notice-banner"><Sparkles size={18} /><div><strong>{activePage} workspace</strong><span>This section is being built. Your dashboard and product list are ready to explore.</span></div></div>}
 
-          <section className="stats-grid">
+          {activePage !== 'Suppliers' && <section className="stats-grid">
             <article className="stat-card">
               <div className="stat-top"><span>Total products</span><span className="stat-icon icon-purple"><Package size={18} /></span></div>
               <div className="stat-value">{products.length + 243}<span className="stat-unit">items</span></div>
@@ -175,9 +176,9 @@ function App() {
               <div className="stat-value">1,284</div>
               <div className="stat-foot positive"><ArrowUpRight size={15} /> <strong>12.8%</strong><span>vs last month</span></div>
             </article>
-          </section>
+          </section>}
 
-          {activePage === 'Inventory' ? (
+          {activePage === 'Suppliers' ? <SuppliersPage /> : activePage === 'Inventory' ? (
             <section className="panel inventory-management">
               <div className="inventory-toolbar">
                 <div>

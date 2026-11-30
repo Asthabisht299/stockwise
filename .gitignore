@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Secrets - NEVER upload these
+.env
+
+# Build output
+dist/
+build/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db

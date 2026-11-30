@@ -198,6 +198,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><button className="mobile-menu icon-button" onClick={() => setMobileNav(true)} aria-label="Open navigation"><Menu size={20} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{activePage}</strong></div>
           <div className="topbar-actions">
+            <span className={`connection-pill ${apiConnected ? 'connection-online' : 'connection-demo'}`}><i />{apiConnected ? 'Database connected' : 'Demo mode'}</span>
             {activePage !== 'Suppliers' && <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products..." aria-label="Search products" /><kbd>⌘ K</kbd></div>}
             <button className="notification-button" aria-label="Notifications"><Bell size={18} /><i /></button>
             <div className="top-avatar">A</div>
@@ -283,7 +284,7 @@ function App() {
                   </tbody>
                 </table>
               </div>
-              <div className="inventory-footnote"><AlertTriangle size={14} /> Stock adjustments update this demo session only. Database saving will be added with the backend.</div>
+              <div className="inventory-footnote"><AlertTriangle size={14} />{apiConnected ? 'Stock changes are saved to your StockWise database.' : 'Demo mode is active. Start the backend to save changes to MySQL.'}</div>
             </section>
           ) : (
             <>

@@ -56,3 +56,20 @@ Setup instructions will be added after the initial frontend and backend scaffold
 ## Important
 
 This repository tracks the actual implementation status. A feature will only be marked complete after it has been implemented and tested.
+
+
+## Local development
+
+### Frontend
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+### Backend and MySQL
+See [backend setup instructions](backend/README.md). Create the database using [database/schema.sql](database/schema.sql). Optional sample records are in [database/seed.sql](database/seed.sql).
+
+The frontend uses `VITE_API_URL` from `frontend/.env` when provided; otherwise it calls `http://localhost:5000/api`. Copy `frontend/.env.example` to `.env` only if you need to change that URL.
+
+Current API-backed modules: Inventory and Suppliers. Dashboard sales charts and order activity still use demonstration data.

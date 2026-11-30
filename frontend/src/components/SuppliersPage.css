@@ -22,3 +22,44 @@
 .supplier-toast{position:fixed;bottom:25px;right:25px;z-index:80;display:flex;align-items:center;gap:9px;padding:12px 16px;background:#284c3b;color:white;border-radius:8px;font-size:10px;box-shadow:0 8px 25px #1b382a30}.supplier-demo-note{display:flex;align-items:center;gap:7px;font-size:8px;color:#a6b0aa;margin:0 2px 3px}.supplier-demo-note span{width:6px;height:6px;border-radius:50%;background:#d4a66a}
 @media(max-width:720px){.supplier-metrics{grid-template-columns:1fr;gap:9px}.supplier-metric{min-height:75px}.directory-heading{padding:16px;gap:12px}.directory-heading .button{white-space:nowrap}.directory-controls{padding:12px 16px}.supplier-search{width:100%;max-width:250px}.directory-footer{padding:12px 16px}.supplier-form-grid{grid-template-columns:1fr;gap:0}.supplier-detail-panel{padding:20px}}
 @media(max-width:480px){.directory-heading{align-items:flex-start;flex-direction:column}.directory-controls{align-items:stretch;flex-direction:column}.supplier-search{max-width:none}.supplier-filter{justify-content:flex-start}.directory-footer{flex-direction:column;gap:5px}.supplier-toast{left:15px;right:15px;bottom:15px}}
+
+
+/* Supplier directory refinements: stronger hierarchy and comfortable reading sizes */
+.supplier-workspace{gap:18px}
+.supplier-metric{padding:18px 20px;min-height:96px}
+.supplier-metric small{font-size:11px}
+.supplier-metric strong{font-size:22px}
+.supplier-metric div>span{font-size:10px}
+.directory-heading{padding:22px 23px 18px}
+.directory-title-line h2{font-size:15px}
+.directory-heading p{font-size:11px}
+.directory-controls{padding:15px 23px}
+.supplier-search{height:39px;width:min(100%,360px)}
+.supplier-search input{font-size:11px}
+.supplier-filter{font-size:11px}
+.supplier-filter select{font-size:11px;min-width:130px}
+.supplier-table{min-width:820px}
+.supplier-table thead th{font-size:9px;padding-top:13px;padding-bottom:13px}
+.supplier-table tbody td{font-size:10px;padding-top:15px;padding-bottom:15px}
+.supplier-identity strong{font-size:11px}
+.supplier-identity small{font-size:9px}
+.supplier-person{font-size:10px}
+.supplier-email{font-size:9px}
+.supplier-category{font-size:10px}
+.supplier-products{font-size:11px}
+.supplier-date{font-size:10px!important}
+.supplier-state{font-size:9px;padding:6px 9px}
+.directory-footer{font-size:10px;padding:14px 23px}
+.detail-panel-head{font-size:10px}
+.detail-section-label{font-size:9px}
+.detail-info small{font-size:10px}
+.detail-info strong{font-size:11px}
+.detail-company h2{font-size:19px}
+.supplier-form-modal{padding:27px}
+.supplier-modal-heading>div>span{font-size:9px}
+.supplier-modal-heading p{font-size:11px}
+.supplier-form-field{font-size:11px}
+.supplier-form-field input,.supplier-form-field select{height:41px;font-size:11px}
+.supplier-demo-note{font-size:9px}
+.supplier-toast{font-size:11px}
+@media(max-width:720px){.directory-heading{padding:17px}.directory-controls{padding:13px 17px}.directory-footer{padding:13px 17px}}

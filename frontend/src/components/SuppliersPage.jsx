@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Building2, Check, CheckCircle2, ChevronDown, Download, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Search, Trash2, Truck, Users, X } from 'lucide-react'
 import './SuppliersPage.css'
 
@@ -13,7 +13,14 @@ const starterSuppliers = [
 const blankForm = { name: '', person: '', email: '', phone: '', city: '', category: '', status: 'Active' }
 
 export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState(starterSuppliers)
+  const [suppliers, setSuppliers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('stockwise-suppliers')
+      return saved ? JSON.parse(saved) : starterSuppliers
+    } catch {
+      return starterSuppliers
+    }
+  })
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All suppliers')
   const [modalOpen, setModalOpen] = useState(false)
@@ -21,6 +28,10 @@ export default function SuppliersPage() {
   const [selected, setSelected] = useState(null)
   const [form, setForm] = useState(blankForm)
   const [savedMessage, setSavedMessage] = useState('')
+
+  useEffect(() => {
+    localStorage.setItem('stockwise-suppliers', JSON.stringify(suppliers))
+  }, [suppliers])
 
   const visible = useMemo(() => suppliers.filter((supplier) => {
     const text = [supplier.name, supplier.person, supplier.email, supplier.city, supplier.category].join(' ').toLowerCase()
@@ -112,13 +123,13 @@ export default function SuppliersPage() {
         <div className="supplier-modal-heading"><div><span>SUPPLIER DIRECTORY</span><h2>{editing ? 'Edit supplier' : 'Add a supplier'}</h2><p>{editing ? 'Keep this supplier’s information up to date.' : 'Add a business you source products from.'}</p></div><button type="button" className="supplier-close" onClick={() => setModalOpen(false)} aria-label="Close"><X size={18}/></button></div>
         <label className="supplier-form-field">Business name <b>*</b><input required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Sunrise Wholesale Traders"/></label>
         <label className="supplier-form-field">Contact person<input value={form.person} onChange={(e) => setForm({ ...form, person: e.target.value })} placeholder="Full name"/></label>
-        <div className="supplier-form-grid"><label className="supplier-form-field">Email address<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@company.com"/></label><label className="supplier-form-field">Phone number<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210"/></label></div>
+        <div className="supplier-form-grid"><label className="supplier-form-field">Email address<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@company.com"/></label><label className="supplier-form-field">Phone number<input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210"/></label></div>
         <div className="supplier-form-grid"><label className="supplier-form-field">City<input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="e.g. Dehradun"/></label><label className="supplier-form-field">Product category<input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Dairy products"/></label></div>
         <label className="supplier-form-field">Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option>Active</option><option>Inactive</option></select></label>
         <div className="supplier-modal-actions"><button type="button" className="button button-secondary" onClick={() => setModalOpen(false)}>Cancel</button><button type="submit" className="button button-primary">{editing ? 'Save changes' : <><Plus size={15}/> Add supplier</>}</button></div>
       </form></div>}
       {savedMessage && <div className="supplier-toast"><CheckCircle2 size={17}/>{savedMessage}</div>}
-      <div className="supplier-demo-note"><span/> Sample supplier records · Changes stay in this browser session until the database is connected.</div>
+      <div className="supplier-demo-note"><span/> Sample supplier records · Your edits are saved in this browser. They are not synced to the database yet.</div>
     </div>
   )
 }

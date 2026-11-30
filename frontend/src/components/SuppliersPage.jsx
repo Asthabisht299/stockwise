@@ -42,7 +42,7 @@ export default function SuppliersPage() {
         setSuppliers((data.suppliers || []).map((supplier) => ({
           ...supplier,
           id: String(supplier.id),
-          initials: supplier.name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          initials: supplier.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
           tone: 'sage',
           lastOrder: 'Not available',
         })))
@@ -100,7 +100,7 @@ export default function SuppliersPage() {
         savedSupplier = {
           ...response.data.supplier,
           id: String(response.data.supplier.id),
-          initials: name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          initials: name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
           tone: editing?.tone || 'sage',
           lastOrder: editing?.lastOrder || 'No orders yet',
         }
@@ -112,7 +112,7 @@ export default function SuppliersPage() {
           id: 'SUP-' + String(Date.now()).slice(-5),
           products: 0,
           lastOrder: 'No orders yet',
-          initials: name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          initials: name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
           tone: 'sage',
         }
       }

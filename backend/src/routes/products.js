@@ -70,7 +70,8 @@ router.put('/:id', async (req, res, next) => {
        low_stock_threshold = ?, supplier_id = ? WHERE id = ?`,
       [product.name, product.sku, product.category, product.price, product.stock, product.low_stock_threshold, product.supplier_id, req.params.id],
     )
-    if (!result.affectedRows) return res.status(404).json({ message: 'Product not found.' })
+    const [exists] = await pool.query('SELECT id FROM products WHERE id = ?', [req.params.id])
+    if (!exists.length) return res.status(404).json({ message: 'Product not found.' })
     res.json({ message: 'Product updated successfully.', product: { id: Number(req.params.id), ...product } })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'That SKU is already in use.' })
@@ -91,8 +92,8 @@ router.patch('/:id/stock', async (req, res, next) => {
       'UPDATE products SET stock = GREATEST(0, stock + ?) WHERE id = ?',
       [change, req.params.id],
     )
-    if (!result.affectedRows) return res.status(404).json({ message: 'Product not found.' })
     const [rows] = await pool.query('SELECT id, name, sku, category, price, stock, low_stock_threshold, supplier_id FROM products WHERE id = ?', [req.params.id])
+    if (!rows.length) return res.status(404).json({ message: 'Product not found.' })
     res.json({ message: 'Stock updated successfully.', product: rows[0] })
   } catch (error) {
     next(error)

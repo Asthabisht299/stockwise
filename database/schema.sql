@@ -1,0 +1,42 @@
+CREATE DATABASE IF NOT EXISTS stockwise_db
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE stockwise_db;
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(150) NOT NULL,
+  contact_person VARCHAR(120) NULL,
+  email VARCHAR(190) NULL,
+  phone VARCHAR(30) NULL,
+  city VARCHAR(100) NULL,
+  category VARCHAR(120) NULL,
+  status ENUM('Active', 'Inactive') NOT NULL DEFAULT 'Active',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  INDEX idx_suppliers_name (name),
+  INDEX idx_suppliers_status (status)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS products (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(180) NOT NULL,
+  sku VARCHAR(80) NOT NULL,
+  category VARCHAR(120) NULL,
+  price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  stock INT UNSIGNED NOT NULL DEFAULT 0,
+  low_stock_threshold INT UNSIGNED NOT NULL DEFAULT 10,
+  supplier_id BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_products_sku (sku),
+  INDEX idx_products_name (name),
+  INDEX idx_products_supplier (supplier_id),
+  CONSTRAINT fk_products_supplier
+    FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
+) ENGINE=InnoDB;

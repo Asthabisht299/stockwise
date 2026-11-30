@@ -93,7 +93,8 @@ router.put('/:id', async (req, res, next) => {
        WHERE id = ?`,
       [supplier.name, supplier.contact_person, supplier.email, supplier.phone, supplier.city, supplier.category, supplier.status, req.params.id],
     )
-    if (!result.affectedRows) return res.status(404).json({ message: 'Supplier not found.' })
+    const [exists] = await pool.query('SELECT id FROM suppliers WHERE id = ?', [req.params.id])
+    if (!exists.length) return res.status(404).json({ message: 'Supplier not found.' })
 
     const [rows] = await pool.query(
       'SELECT id, name, contact_person AS person, email, phone, city, category, status FROM suppliers WHERE id = ?',

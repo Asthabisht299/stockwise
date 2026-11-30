@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Check, CheckCircle2, ChevronDown, Download, Mail, MapPin, MoreHorizontal, Pencil, Phone, Plus, Search, Trash2, Truck, Users, X } from 'lucide-react'
 import './SuppliersPage.css'
+import api from '../lib/api'
 
 const starterSuppliers = [
   { id: 'SUP-001', name: 'Daily Needs Distributors', person: 'Rohit Sharma', email: 'orders@dailyneeds.in', phone: '+91 98710 22441', city: 'Dehradun', category: 'Groceries & essentials', status: 'Active', products: 18, lastOrder: '28 Nov 2026', initials: 'DN', tone: 'sage' },
@@ -21,6 +22,9 @@ export default function SuppliersPage() {
       return starterSuppliers
     }
   })
+  const [apiConnected, setApiConnected] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [apiMessage, setApiMessage] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All suppliers')
   const [modalOpen, setModalOpen] = useState(false)
@@ -28,10 +32,46 @@ export default function SuppliersPage() {
   const [selected, setSelected] = useState(null)
   const [form, setForm] = useState(blankForm)
   const [savedMessage, setSavedMessage] = useState('')
+  const [linkedProducts, setLinkedProducts] = useState([])
 
   useEffect(() => {
-    localStorage.setItem('stockwise-suppliers', JSON.stringify(suppliers))
-  }, [suppliers])
+    let cancelled = false
+    api.get('/suppliers')
+      .then(({ data }) => {
+        if (cancelled) return
+        setSuppliers((data.suppliers || []).map((supplier) => ({
+          ...supplier,
+          id: String(supplier.id),
+          initials: supplier.name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          tone: 'sage',
+          lastOrder: 'Not available',
+        })))
+        setApiConnected(true)
+        setApiMessage('')
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setApiConnected(false)
+          setApiMessage('API unavailable — showing local demo records. Start the backend to use MySQL.')
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    if (!apiConnected) localStorage.setItem('stockwise-suppliers', JSON.stringify(suppliers))
+  }, [suppliers, apiConnected])
+
+  useEffect(() => {
+    if (!selected || !apiConnected) {
+      setLinkedProducts([])
+      return
+    }
+    api.get('/suppliers/' + selected.id)
+      .then(({ data }) => setLinkedProducts(data.supplier?.linkedProducts || []))
+      .catch(() => setLinkedProducts([]))
+  }, [selected, apiConnected])
 
   const visible = useMemo(() => suppliers.filter((supplier) => {
     const text = [supplier.name, supplier.person, supplier.email, supplier.city, supplier.category].join(' ').toLowerCase()
@@ -45,32 +85,72 @@ export default function SuppliersPage() {
     setModalOpen(true)
   }
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault()
     const name = form.name.trim()
     if (!name) return
-    if (editing) {
-      const updated = { ...editing, ...form, name }
-      setSuppliers((items) => items.map((item) => item.id === editing.id ? updated : item))
-      setSelected((item) => item?.id === editing.id ? updated : item)
-      setSavedMessage('Supplier details updated')
-    } else {
-      const initials = name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
-      setSuppliers((items) => [{ ...form, name, id: 'SUP-' + String(Date.now()).slice(-5), products: 0, lastOrder: 'No orders yet', initials, tone: 'sage' }, ...items])
-      setSavedMessage('Supplier added to your directory')
+    const payload = { ...form, name }
+
+    try {
+      let savedSupplier
+      if (apiConnected) {
+        const response = editing
+          ? await api.put('/suppliers/' + editing.id, payload)
+          : await api.post('/suppliers', payload)
+        savedSupplier = {
+          ...response.data.supplier,
+          id: String(response.data.supplier.id),
+          initials: name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          tone: editing?.tone || 'sage',
+          lastOrder: editing?.lastOrder || 'No orders yet',
+        }
+      } else if (editing) {
+        savedSupplier = { ...editing, ...payload }
+      } else {
+        savedSupplier = {
+          ...payload,
+          id: 'SUP-' + String(Date.now()).slice(-5),
+          products: 0,
+          lastOrder: 'No orders yet',
+          initials: name.split(/\\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase(),
+          tone: 'sage',
+        }
+      }
+
+      if (editing) {
+        setSuppliers((items) => items.map((item) => item.id === editing.id ? { ...item, ...savedSupplier } : item))
+        setSelected((item) => item?.id === editing.id ? { ...item, ...savedSupplier } : item)
+        setSavedMessage('Supplier details updated')
+      } else {
+        setSuppliers((items) => [savedSupplier, ...items])
+        setSavedMessage(apiConnected ? 'Supplier saved to MySQL' : 'Supplier added to local demo')
+      }
+      setModalOpen(false)
+    } catch (error) {
+      setSavedMessage(error.response?.data?.message || 'Could not save supplier. Check the backend and try again.')
     }
-    setModalOpen(false)
-    setTimeout(() => setSavedMessage(''), 2600)
+    window.setTimeout(() => setSavedMessage(''), 3000)
   }
 
-  const remove = (supplier) => {
+  const remove = async (supplier) => {
     if (!window.confirm('Remove ' + supplier.name + ' from your supplier directory?')) return
-    setSuppliers((items) => items.filter((item) => item.id !== supplier.id))
-    setSelected(null)
+    try {
+      if (apiConnected) await api.delete('/suppliers/' + supplier.id)
+      setSuppliers((items) => items.filter((item) => item.id !== supplier.id))
+      setSelected(null)
+      setSavedMessage(apiConnected ? 'Supplier removed from MySQL' : 'Supplier removed from local demo')
+    } catch (error) {
+      setSavedMessage(error.response?.data?.message || 'Could not remove supplier.')
+    }
+    window.setTimeout(() => setSavedMessage(''), 3000)
   }
 
   return (
     <div className="supplier-workspace">
+      <div className="supplier-api-status">
+        <span className={apiConnected ? 'api-status-dot connected' : 'api-status-dot disconnected'} />
+        <span>{loading ? 'Connecting to StockWise API…' : apiConnected ? 'Connected to MySQL database' : apiMessage}</span>
+      </div>
       <div className="supplier-metrics">
         <article className="supplier-metric"><span className="metric-icon metric-slate"><Building2 size={18}/></span><div><small>Suppliers in directory</small><strong>{suppliers.length}</strong><span>Across your business</span></div></article>
         <article className="supplier-metric"><span className="metric-icon metric-green"><CheckCircle2 size={18}/></span><div><small>Active suppliers</small><strong>{suppliers.filter((s) => s.status === 'Active').length}</strong><span>Currently available</span></div></article>
@@ -116,6 +196,7 @@ export default function SuppliersPage() {
         <div className="detail-info"><Building2 size={16}/><div><small>Product category</small><strong>{selected.category || 'Not specified'}</strong></div></div>
         <div className="detail-info"><Truck size={16}/><div><small>Products linked</small><strong>{selected.products} products</strong></div></div>
         <div className="detail-info"><Check size={16}/><div><small>Last order</small><strong>{selected.lastOrder}</strong></div></div>
+        {apiConnected && <div className="linked-products-section"><div className="detail-section-label">LINKED PRODUCTS</div>{linkedProducts.length ? linkedProducts.map((product) => <div className="linked-product-row" key={product.id}><span><strong>{product.name}</strong><small>{product.sku} · {product.category || 'Uncategorised'}</small></span><b>{product.stock} in stock</b></div>) : <p className="no-linked-products">No products are linked to this supplier yet. You can assign one when adding or editing a product.</p>}</div>}
         <div className="detail-actions"><button className="button button-secondary" onClick={() => startEdit(selected)}><Pencil size={14}/> Edit supplier</button><button className="detail-remove" onClick={() => remove(selected)}><Trash2 size={15}/> Remove</button></div>
       </aside></div>}
 
@@ -129,7 +210,7 @@ export default function SuppliersPage() {
         <div className="supplier-modal-actions"><button type="button" className="button button-secondary" onClick={() => setModalOpen(false)}>Cancel</button><button type="submit" className="button button-primary">{editing ? 'Save changes' : <><Plus size={15}/> Add supplier</>}</button></div>
       </form></div>}
       {savedMessage && <div className="supplier-toast"><CheckCircle2 size={17}/>{savedMessage}</div>}
-      <div className="supplier-demo-note"><span/> Sample supplier records · Your edits are saved in this browser. They are not synced to the database yet.</div>
+      <div className="supplier-demo-note"><span/> {apiConnected ? 'Live database records · Supplier changes are saved to MySQL.' : 'Demo mode · Changes are saved in this browser only.'}</div>
     </div>
   )
 }

@@ -134,7 +134,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><button className="mobile-menu icon-button" onClick={() => setMobileNav(true)} aria-label="Open navigation"><Menu size={20} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{activePage}</strong></div>
           <div className="topbar-actions">
-            <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products..." aria-label="Search products" /><kbd>⌘ K</kbd></div>
+            {activePage !== 'Suppliers' && <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products..." aria-label="Search products" /><kbd>⌘ K</kbd></div>}
             <button className="notification-button" aria-label="Notifications"><Bell size={18} /><i /></button>
             <div className="top-avatar">A</div>
           </div>

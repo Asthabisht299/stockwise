@@ -85,7 +85,8 @@ function App() {
   try {
    if(apiConnected){const {data}=await api.patch('/products/'+id+'/stock',{change});setProducts(old=>old.map(x=>x.id===String(id)?{...x,...data.product,id:String(data.product.id),price:Number(data.product.price),stock:Number(data.product.stock)}:x))}
    else {setProducts(old=>old.map(x=>x.id===String(id)?{...x,stock:Math.max(0,Number(x.stock)+change)}:x));notify('Demo stock adjusted for this session.')}
-  } catch(e){notify(e.response?.data?.message || 'Could not update stock.')}
+  } catch(e){notify(e.response?.data?.message || 'Could not update stock.');return false}
+  return true
  }
  const openAdd = () => {setEditing(null);setProductForm({name:'',sku:'',category:'',stock:'',price:'',supplier_id:''});setShowProductModal(true)}
  const openEdit = (p) => {setEditing(p);setProductForm({...p,stock:String(p.stock),price:String(p.price),supplier_id:p.supplier_id ? String(p.supplier_id):''});setShowProductModal(true)}

@@ -109,7 +109,8 @@ function App() {
  const recordSale = async (e) => {
   e.preventDefault();const p=products.find(x=>x.id===sale.productId);const qty=Number(sale.quantity)
   if(!p || !Number.isInteger(qty) || qty<1 || qty>p.stock){notify('Select a product and a quantity available in stock.');return}
-  await adjustStock(p.id,-qty)
+  const stockSaved = await adjustStock(p.id,-qty)
+  if (stockSaved === false) return
   setOrders(old=>[{id:'ORD-'+String(Date.now()).slice(-6),customer:sale.customer.trim() || 'Walk-in customer',product:p.name,quantity:qty,total:p.price*qty,when:new Date().toLocaleString('en-IN')},...old])
   setSale({productId:'',quantity:'1',customer:''});notify('Sale recorded and inventory quantity adjusted. Order history is session-only.')
  }
